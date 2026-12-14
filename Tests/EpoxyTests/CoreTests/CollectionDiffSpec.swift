@@ -547,6 +547,21 @@ final class CollectionDiffSpec: QuickSpec {
           expect(changeset.moves).to(beEmpty())
         }
       }
+
+      context("when called on array slices that don't start at index 0") {
+        // Indices 1...6 (identifiers 2 through 7)
+        let oldSlice = testDiffableArray[1...]
+        // Indices 2...6 (identifiers 3 through 7)
+        let newSlice = testDiffableArray[2...]
+
+        it("compares each item with its own old item") {
+          let changeset = newSlice.makeChangeset(from: oldSlice)
+          expect(changeset.deletes).to(equal([0]))
+          expect(changeset.inserts).to(beEmpty())
+          expect(changeset.updates).to(beEmpty())
+          expect(changeset.moves).to(beEmpty())
+        }
+      }
     }
 
     describe("makeSectionedChangeset") {
@@ -690,6 +705,32 @@ final class CollectionDiffSpec: QuickSpec {
           expect(changeset.sectionChangeset.deletes).to(beEmpty())
           expect(changeset.sectionChangeset.updates).to(beEmpty())
           expect(changeset.sectionChangeset.isEmpty).to(beFalse())
+        }
+      }
+
+      context("when called on array slices that don't start at index 0") {
+        var updatedItems = testDiffableArray
+        updatedItems[2] = TestDiffable(identifier: 3, content: "three")
+
+        // Indices 1...2 (sections 2 and 3)
+        let oldSlice = testSectionedDiffableArray[1...]
+        // Indices 1...2 (sections 2 and 3, with an updated item in section 3)
+        let newSlice = [
+          TestDiffableSection(identifier: 1, items: testDiffableArray),
+          TestDiffableSection(identifier: 2, items: testDiffableArray),
+          TestDiffableSection(identifier: 3, items: updatedItems),
+        ][1...]
+
+        it("diffs the items of each section against the same section") {
+          let changeset = newSlice.makeSectionedChangeset(from: oldSlice)
+          expect(changeset.sectionChangeset.isEmpty).to(beTrue())
+
+          expect(changeset.itemChangeset.updates).to(haveCount(1))
+          expect(changeset.itemChangeset.updates.first?.old).to(equal([1, 2]))
+          expect(changeset.itemChangeset.updates.first?.new).to(equal([1, 2]))
+          expect(changeset.itemChangeset.inserts).to(beEmpty())
+          expect(changeset.itemChangeset.deletes).to(beEmpty())
+          expect(changeset.itemChangeset.moves).to(beEmpty())
         }
       }
     }
