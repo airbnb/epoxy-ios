@@ -46,7 +46,7 @@ extension Collection where Element: Diffable, Index == Int {
       let entry = newResults[newIndex].entry
       if let oldIndex = entry.popOldIndex() {
         let newItem = new[newIndex]
-        let oldItem = other[oldIndex]
+        let oldItem = old[oldIndex]
 
         if !oldItem.isDiffableItemEqual(to: newItem) {
           entry.isUpdated = true
@@ -181,13 +181,18 @@ extension Collection where Element: DiffableSection, Index == Int {
     let sectionChangeset = makeIndexSetChangeset(from: other)
     var itemChangeset = IndexPathChangeset()
 
-    for fromSectionIndex in other.indices {
+    // The changeset's indices are offsets from the start of each collection, which only match the
+    // collections' own indices when they start at 0 (e.g. not for an `ArraySlice`).
+    let new = ContiguousArray(self)
+    let old = ContiguousArray(other)
+
+    for fromSectionIndex in old.indices {
       guard let toSectionIndex = sectionChangeset.newIndices[fromSectionIndex] else {
         continue
       }
 
-      let fromItems = other[fromSectionIndex].diffableItems
-      let toItems = self[toSectionIndex].diffableItems
+      let fromItems = old[fromSectionIndex].diffableItems
+      let toItems = new[toSectionIndex].diffableItems
 
       let itemIndexChangeset = toItems.makeIndexPathChangeset(
         from: fromItems,
